@@ -1,0 +1,37 @@
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+<nav>
+    <a href="/">Overview</a>
+    <a href="/metas">Metas</a>
+    <a href="/resumo_mensal">Resumo mensal</a>
+    <a href="/simular">Simulador</a>
+</nav>
+<h1>Resumo mensal</h1>
+
+<table>
+    <tr>
+        <th>Mês</th>
+        <th>Receitas</th>
+        <th>Despesas</th>
+        <th>Aportes</th>
+        <th>Saldo do mês</th>
+        <th>Sobrou em caixa</th>
+    </tr>
+    {% for mes, receitas, despesas, aportes in linhas %}
+    <tr>
+        <td>{{ mes }}</td>
+        <td>R$ {{ receitas }}</td>
+        <td>R$ {{ despesas }}</td>
+        <td>R$ {{ aportes }}</td>
+        <td>R$ {{ receitas - despesas }}</td>
+        <td>R$ {{ receitas - despesas - aportes }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+<h2>Detalhes por categoria</h2>
+<ul>
+    {% for tipo, categoria, total in detalhes %}
+    <li>{{ tipo }} | {{ categoria }} | R$ {{ total }}</li>
+    {% endfor %}
+</ul>

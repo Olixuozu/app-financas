@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+        <meta charset="UTF-8">
+        <title>Finanças</title>
+    </head>
+    <body>
+    <nav>
+    <a href="/">Overview</a>
+    <a href="/metas">Metas</a>
+    <a href="/resumo_mensal">Resumo mensal</a>
+    <a href="/simular">Simulador</a>
+</nav>
+
+<h1>Finanças</h1>
+
+<div class="cartoes">
+    <div class="card">
+        <p>Patrimônio</p>
+        <h2>R$ {{ saldo  | brl }}</h2>
+    </div>
+    <div class="card">
+        <p>Entradas</p>
+        <h2>R$ {{ receitas | brl }}</h2>
+    </div>
+    <div class="card">
+        <p>Saídas</p>
+        <h2>R$ {{ despesas | brl }}</h2>
+    </div>
+</div>
+        <h2>Registrar transação</h2>
+        <form method="POST" action="/registrar">
+            <label for="tipo">Tipo:</label>
+            <select name="tipo">
+                <option value="receita">Receita</option>
+                <option value="despesa">Despesa</option>
+                <option value="aporte">Aporte</option>
+            </select>
+            <label> categoria:</label>
+            <input type="text" name="categoria">
+            <label> Valor:</label>
+            <input type="text" name="valor">
+            <button type="submit">Salva</button>
+        </form>
+        <h2>Transações</h2>
+        <ul>
+            {% for id_, tipo, categoria, valor, data in transacoes %}
+                <li>{{ data }} | {{ tipo }} | {{ categoria }} | R$ {{ valor | brl  }}
+                    <form method="POST" action="/excluir/{{ id_ }}" style="display: inline;">
+                        <button type="submit">Excluir</button> <a href="/editar/{{ id_ }}">editar</a>
+                    </form>
+                </li>
+            {% endfor %}
+    </body>
+</html>

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+        <title>Metas</title>
+</head>
+<body>
+<nav>
+    <a href="/">Overview</a>
+    <a href="/metas">Metas</a>
+    <a href="/resumo_mensal">Resumo mensal</a>
+    <a href="/simular">Simulador</a>
+</nav>
+    <h1>Metas</h1>
+    <p>Patrimonio investido: R$ {{ saldo }}</p>
+    <ul>
+        {% for meta, pct, falta in progresso %}
+        <li>
+            Meta de R$ {{ meta }}: {{ pct }}% - faltam R$ {{ falta }}
+            <progress value="{{ pct }}" max="100"></progress>
+        </li>
+        {% endfor %}
+    </ul>
+</body>
+</html>

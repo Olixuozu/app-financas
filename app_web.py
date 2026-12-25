@@ -1,0 +1,131 @@
+# ---------- Importações ----------
+from datetime import date
+from flask import Flask, render_template, request, redirect
+from app import conectar, saldo_investido, METAS, RENDIMENTO_REAL_MENSAL
+
+# ---------- Configuração ----------
+app = Flask(__name__)
+@app.template_filter("brl")
+def formatar_brl(valor):
+    return f"{valor:,.2f}".replace(",", "v").replace(".", ",").replace("v", ".")
+
+# ---------- Página inicial ----------
+@app.route("/")
+def index():
+    conn = conectar()
+    saldo = saldo_investido(conn)
+    cur = conn.execute("""
+        SELECT COALESCE(SUM(CASE WHEN tipo = 'receita' THEN valor ELSE 0 END), 0) AS receitas,
+               COALESCE(SUM(CASE WHEN tipo = 'despesa' THEN valor ELSE 0 END), 0) AS despesas
+        FROM transacoes
+    """)
+    receitas, despesas = cur.fetchone()
+    cur = conn.execute("SELECT id, tipo, categoria, valor, data FROM transacoes ORDER BY id")
+    transacoes = cur.fetchall()
+    conn.close()
+    return render_template("index.html", saldo=saldo, receitas=receitas, despesas=despesas, transacoes=transacoes)
+
+# ---------- Registrar transação ----------
+@app.route("/registrar", methods=["POST"])
+def registrar_web():
+    tipo = request.form["tipo"]
+    categoria = request.form["categoria"]
+    valor = float(request.form["valor"].replace(".", "").replace(",", "."))
+    conn = conectar()
+    conn.execute(
+        "INSERT INTO transacoes (tipo, categoria, valor, data) VALUES (?, ?, ?, ?)",
+        (tipo, categoria, valor, date.today().isoformat()),
+    )
+    conn.commit()
+    conn.close()
+    return redirect("/")
+
+# ---------- Excluir transação ----------
+@app.route("/excluir/<int:id_>", methods=["POST"])
+def excluir_web(id_):
+    conn = conectar()
+    conn.execute("DELETE FROM transacoes WHERE id = ?", (id_,))
+    conn.commit()
+    conn.close()
+    return redirect("/")
+
+# ---------- Editar transação ----------
+@app.route("/editar/<int:id_>", methods=["GET", "POST"])
+def editar_web(id_):
+    conn = conectar()
+    if request.method == "POST":
+        valor = float(request.form["valor"].replace(".", "").replace(",", "."))
+        categoria = request.form["categoria"]
+        conn.execute(
+        "UPDATE transacoes SET Valor = ?, categoria = ? WHERE id = ?",
+        (valor, categoria, id_),
+        )
+        conn.commit()
+        conn.close()
+        return redirect("/")
+    cur = conn.execute("SELECT tipo, categoria, Valor FROM transacoes WHERE id = ?", (id_,))
+    transacao = cur.fetchone()
+    conn.close()
+    return render_template("editar.html", id_=id_, transacao=transacao)
+
+# ---------- Metas ----------
+@app.route("/metas")
+def metas_web():
+    conn = conectar()
+    saldo = saldo_investido(conn)
+    conn.close()
+    progresso = []
+    for meta in METAS:
+        pct = round(min(100, saldo / meta * 100), 1)
+        falta = max(0, meta - saldo)
+        progresso.append((meta, pct, falta))
+    return render_template("metas.html", saldo=saldo, progresso=progresso)
+
+# ---------- Resumo mensal ----------
+@app.route("/resumo_mensal")
+def resumo_mensal_web():
+    conn = conectar()
+    cur = conn.execute("""
+        SELECT strftime('%Y-%m', data) AS mes,
+                SUM(CASE WHEN tipo = 'receita' THEN valor ELSE 0 END) AS receitas,
+                SUM(CASE WHEN tipo = 'despesa' THEN valor ELSE 0 END) AS despesas,
+                SUM(CASE WHEN tipo = 'aporte' THEN valor ELSE 0 END) AS aportes
+        FROM transacoes
+        GROUP BY mes
+        ORDER BY mes
+    """)
+    linhas = cur.fetchall()
+    cur = conn.execute("""
+            SELECT tipo, categoria, SUM(valor) AS total
+            FROM transacoes
+            GROUP BY tipo, categoria
+            ORDER BY tipo, total DESC
+            """)
+    detalhes = cur.fetchall()
+    conn.close()
+    return render_template("resumo_mensal.html", linhas=linhas, detalhes=detalhes)
+
+# ---------- Simulador ----------
+@app.route("/simular", methods=["GET", "POST"])
+def simular_web():
+    conn = conectar()
+    saldo = saldo_investido(conn)
+    conn.close()
+    resultado = None
+    calculado = False
+    if request.method == "POST":
+        calculado = True
+        aporte = float(request.form["aporte"])
+        meta = float(request.form["meta"])
+        saldo_sim = saldo
+        meses = 0
+        while saldo_sim < meta and meses < 600:
+            saldo_sim = saldo_sim * (1 + RENDIMENTO_REAL_MENSAL) + aporte
+            meses +=1
+        if saldo_sim >= meta:
+            resultado = (meses, round(meses / 12, 1), round(meses * aporte, 2))
+    return render_template("simular.html", saldo=saldo, resultado=resultado, calculado=calculado)
+
+# ---------- Iniciar o servidor ----------
+if __name__ == "__main__":
+    app.run(debug=True)

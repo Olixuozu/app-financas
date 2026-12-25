@@ -1,0 +1,136 @@
+:root {
+    --indigo: #4f46e5;
+    --indigo-escuro: #4338ca;
+    --fundo: #f8fafc;
+    --texto: #0f172a;
+    --cinza: #64748b;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px;
+    background-color: var(--fundo);
+    color: var(--texto);
+}
+
+h1 {
+    color: var(--texto);
+}
+
+a {
+    color: var(--indigo);
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+button {
+    background-color: var(--indigo);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+button:hover {
+    background-color: var(--indigo-escuro);
+}
+
+input, select {
+    padding: 10px;
+    margin: 4px 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+ul {
+    list-style: none;
+    padding: 0;
+}
+
+li {
+    background-color: white;
+    padding: 12px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: white;
+    border-radius: 8px;
+}
+
+th, td {
+    padding: 10px;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+th {
+    color: var(--cinza);
+}
+
+nav {
+    background-color: white;
+    padding: 16px 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+nav a {
+    margin-right: 20px;
+    font-weight: bold;
+    color: var(--texto);
+}
+
+nav a:hover {
+    color: var(--indigo);
+}
+
+.cartoes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.card {
+    background-color: white;
+    padding: 16px;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.card p {
+    color: var(--cinza);
+    margin: 0 0 4px 0;
+}
+
+.card h2 {
+    margin: 0;
+}
+
+input[type="number"] {
+    padding: 8px 12px;
+    border: 2px solid #c7d2fe;
+    border-radius: 8px;
+    font-size: 16px;
+    width: 120px;
+}
+input[type="number"]:focus {
+    outline: none;
+    border-color: #4f46e5;
+}
+
+input[type="range"] {
+    padding: 0;
+    accent-color: #4f46e5;
+}

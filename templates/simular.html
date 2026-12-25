@@ -1,0 +1,134 @@
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+<nav>
+    <a href="/">Overview</a>
+    <a href="/metas">Metas</a>
+    <a href="/resumo_mensal">Resumo mensal</a>
+    <a href="/simular">Simulador</a>
+</nav>
+
+<h1>Simulador de investimento</h1>
+<p>Patrimônio investido: R$ <span id="patrimonio">{{ saldo }}</span></p>
+
+<label for="aporte">Aporte mensal (R$):</label>
+<input type="range" id="aporte" min="0" max="10000" step="1" value="3000">
+<input type="text" inputmode="decimal" id="aporte-numero" min="0" max="10000" step="100" value="3000">
+
+<label for="meta">Meta (R$):</label>
+<input type="range" id="meta" min="50000" max="1000000" step="1" value="100000">
+<input type="text" inputmode="decimal" id="meta-numero" min="50000" max="1000000" step="50000" value="100000">
+<p id="resultado"></p>
+
+<canvas id="grafico"></canvas>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    const saldo = {{ saldo }};
+const rendimento = 0.00539;
+let grafico;
+
+function formatar(valor) {
+    return valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function simular() {
+    const aporte = Number(document.getElementById("aporte").value);
+    const meta = Number(document.getElementById("meta").value);
+    document.getElementById("patrimonio").textContent = formatar(saldo);
+
+    const mesesLista = [0];
+    const saldosLista = [saldo];
+    let saldoSim = saldo;
+    let meses = 0;
+    while (saldoSim < meta && meses < 600) {
+        saldoSim = saldoSim * (1 + rendimento) + aporte;
+        meses += 1;
+        mesesLista.push(meses);
+        saldosLista.push(Math.round(saldoSim * 100) / 100);
+    }
+let modo ="meses";
+if (meses > 12) {
+    modo = "anos";
+}
+
+let labelsGrafico = mesesLista;
+let dadosGrafico = saldosLista;
+if (modo === "anos") {
+    labelsGrafico = [];
+    dadosGrafico = [];
+    for (let i = 0; i < mesesLista.length; i++) {
+        if (mesesLista[i] % 12 === 0) {
+            labelsGrafico.push(mesesLista[i] / 12).toFixed(1);
+            dadosGrafico.push(saldosLista[i]);
+    } else if ( i === mesesLista.length - 1) {
+        labelsGrafico.push((mesesLista[i] / 12).toFixed(1));
+        dadosGrafico.push(saldosLista[i]);
+        }
+    }
+}
+
+    const resultado = document.getElementById("resultado");
+    if (saldoSim >= meta) {
+        resultado.textContent = "Chega em " + meses + " meses (" + (meses / 12).toFixed(1) + " anos). Total aportado: R$ " + formatar(meses * aporte);
+    } else {
+        resultado.textContent = "Não chega em 50 anos com esse aporte. Aumente o aporte.";
+    }
+
+    if (grafico) {
+        grafico.destroy();
+    }
+    grafico = new Chart(document.getElementById("grafico"), {
+        type: "line",
+        data: {
+            labels: labelsGrafico,
+            datasets: [{
+                label: "Patrimônio (R$)",
+                data: dadosGrafico,
+                borderColor: "#4f46e5",
+                backgroundColor: "#4f46e5",
+                fill: false,
+                pointRadius: 0
+            }]
+        },
+        options: {
+            animation: false,
+            scales: {
+                y: {
+                    ticks: {
+                        callback: function(valor) {
+                            return valor.toLocaleString("pt-BR");
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function paraNumero(texto) {
+    return Number(texto.replaceAll(".", "").replace(",", "."));
+}
+
+function mudarAporte() {
+    document.getElementById("aporte").value = paraNumero(document.getElementById("aporte-numero").value);
+    simular();
+}
+function mudarMeta() {
+    document.getElementById("meta").value = paraNumero(document.getElementById("meta-numero").value);
+    simular();
+}
+
+function mudarSliderAporte() { 
+    document.getElementById("aporte-numero").value = document.getElementById("aporte").value;
+    simular();
+}
+function mudarSliderMeta() {
+    document.getElementById("meta-numero").value = document.getElementById("meta").value;
+    simular();
+}
+document.getElementById("aporte").addEventListener("input", mudarSliderAporte);
+document.getElementById("meta").addEventListener("input", mudarSliderMeta);
+document.getElementById("aporte-numero").addEventListener("input", mudarAporte);
+document.getElementById("meta-numero").addEventListener("input", mudarMeta);
+simular();
+</script>
