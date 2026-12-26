@@ -41,9 +41,9 @@ def criar_transacao(transacao: Transacao):
     cur.execute(
     "INSERT INTO transacoes (data, tipo, categoria, descricao, valor) VALUES (%s, %s, %s, %s, %s) RETURNING id",
     (hoje, transacao.tipo, transacao.categoria, transacao.descricao, transacao.valor),
-)
-id_ = cur.fetchone()[0]
-conn.commit()
+    )
+    id_ = cur.fetchone()[0]
+    conn.commit()
     conn.close()
     return {"id": id_, "data": hoje, "tipo": transacao.tipo, "categoria": transacao.categoria, "descricao": transacao.descricao, "valor": transacao.valor}
 

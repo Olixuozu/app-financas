@@ -2,13 +2,23 @@
 from datetime import date
 from flask import Flask, render_template, request, redirect
 from app import conectar, saldo_investido, METAS, RENDIMENTO_REAL_MENSAL
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 def parse_valor(texto):
     texto = texto.strip()
     if "," in texto:
-        return Decimal(texto.replace(".", "").replace(",", "."))
-    return Decimal(texto)
+        texto = texto.replace(".", "").replace(",", ".")
+    try:
+        valor = Decimal(texto)
+    except InvalidOperation:
+        raise ValueError("Valor inválido.")
+    if not valor.is_finite() or valor <= 0:
+
+        raise ValueError("O valor deve ser positivo.")
+    if valor != valor.quantize(Decimal("0.01")):
+
+        raise ValueError("Utilize até duas casas decimais.")
+    return valor
 
 # ---------- Configuração ----------
 app = Flask(__name__)
@@ -130,8 +140,8 @@ def simular_web():
     calculado = False
     if request.method == "POST":
         calculado = True
-        aporte = float(request.form["aporte"])
-        meta = float(request.form["meta"])
+        aporte = Decimal(request.form["aporte"])
+        meta = Decimal(request.form["meta"])
         saldo_sim = saldo
         meses = 0
         while saldo_sim < meta and meses < 600:

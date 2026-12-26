@@ -1,19 +1,19 @@
 services:
- db:
-  image: postgres:19
-  environment:
-    POSTGRES_USER: postgres
-    POSTGRES_PASSWORD: ${DB_PASSWORD}
-    POSTGRES_DB: financas
-  volumes:
-    - pgdata:/var/lib/postgresql
-  ports:
-    - "5432:5432"
-  healthcheck:
-    test: ["CMD-SHELL", "pg_isready -U postgres -d financas"]
-    interval: 5s
-    timeout: 5s
-    retries: 5
+  db:
+    image: postgres:19
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: financas
+    volumes:
+      - pgdata:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d financas"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   web:
     build: .
@@ -21,10 +21,10 @@ services:
       DB_HOST: db
       DB_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     depends_on:
       db:
-      condition: service_healthy
+        condition: service_healthy
 
 volumes:
   pgdata:

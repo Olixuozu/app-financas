@@ -18,19 +18,29 @@ import psycopg2
 import os
 from datetime import date
 from dotenv import load_dotenv
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 load_dotenv()
 
 def parse_valor(texto):
     texto = texto.strip()
     if "," in texto:
-        return Decimal(texto.replace(".", "").replace(",", "."))
-    return Decimal(texto)
+
+        texto = texto.replace(".", "").replace(",", ".")
+    try:
+
+        valor = Decimal(texto)
+    except InvalidOperation:
+        raise ValueError("Valor inválido.")
+    if not valor.is_finite() or valor <= 0:
+        raise ValueError("O valor deve ser positivo.")
+    if valor != valor.quantize(Decimal("0.01")):
+        raise ValueError("Utilize até duas casas decimais.")
+    return valor
 
 
 METAS = [100_000,250_000, 500_000, 1_000_000, 5_500_000]
-RENDIMENTO_REAL_MENSAL = 0.00539 # 6,66% real ao ano
+RENDIMENTO_REAL_MENSAL = Decimal("0.00539")
 
 def conectar():
     conn = psycopg2.connect(
@@ -48,7 +58,7 @@ def conectar():
             tipo TEXT NOT NULL,
             categoria TEXT NOT NULL,
             descricao TEXT,
-            valor NUMERICS(15, 2) NOT NULL
+            valor NUMERIC(15, 2) NOT NULL
         )
     """)
     conn.commit()
@@ -116,8 +126,8 @@ def simular(conn):
     saldo = saldo_investido(conn)
     print(f"\n--- Simulação (saldo atual: R$ {saldo:.2f}) ---")
     try:
-        aporte = float(input("Aporte mensal R$ (ex:3900): ").replace(".", "").replace(",", "."))
-        meta = float(input("Meta R$ (ex: 100000): ").replace(".", "").replace(",", "."))
+        aporte = Decimal(input("Aporte mensal R$ (ex:3900): ").replace(".", "").replace(",", "."))
+        meta = parse_valor(input("Meta R$ (ex: 100000): "))
     except ValueError:
         print("Valor inválido.")
         return
