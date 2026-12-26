@@ -20,6 +20,7 @@ Registre receitas, despesas e aportes, acompanhe suas metas e simule quanto temp
 - Matplotlib — gráfico do simulador
 - Pytest — testes automatizados
 - python-dotenv — variáveis de ambiente (`.env`)
+- Docker — app e banco em containers
 
 ## Como rodar
 
@@ -61,6 +62,38 @@ API (documentação em http://127.0.0.1:8000/docs):
 python -m uvicorn api:app --reload
 ```
 
+## Como rodar com Docker
+
+Com o Docker, não precisa instalar o PostgreSQL nem criar o banco manualmente — o Docker sobe o app e o banco juntos.
+
+### 1. Configure a senha
+
+Crie um arquivo `.env` na pasta do projeto:
+
+```
+DB_PASSWORD=sua_senha_aqui
+```
+
+### 2. Suba os containers
+
+```bash
+docker compose up --build
+```
+
+### 3. Abra o app
+
+Web (abre em http://localhost:5000):
+
+```
+http://localhost:5000
+```
+
+Para parar os containers:
+
+```bash
+docker compose down
+```
+
 ## Endpoints da API
 
 - `GET /saldo` — saldo investido
@@ -85,7 +118,10 @@ pytest
 - `test_app.py` — testes
 - `templates/` — páginas HTML
 - `static/` — CSS
+- `Dockerfile` — imagem do app
+- `docker-compose.yml` — app + banco PostgreSQL
+- `requirements.txt` — dependências Python
 
 ## Observação
 
-Os dados ficam no banco PostgreSQL `financas`, que não vai para o GitHub. A senha fica no arquivo `.env`, que também não vai para o GitHub. Quem baixar o projeto cria o próprio banco e o próprio `.env`.
+Os dados ficam no banco PostgreSQL `financas`, que não vai para o GitHub. A senha fica no arquivo `.env`, que também não vai para o GitHub. Quem baixar o projeto cria o próprio banco e o próprio `.env`. No Docker, o banco é criado automaticamente e os dados ficam no volume `pgdata`.
