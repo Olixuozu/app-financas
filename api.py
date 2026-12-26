@@ -2,14 +2,17 @@ from fastapi import FastAPI
 from app import conectar, saldo_investido, METAS
 from pydantic import BaseModel
 from datetime import date
+from typing import Literal
+from decimal import Decimal
+from pydantic import Field
 
 app = FastAPI()
 
 class Transacao(BaseModel):
-    tipo: str
-    categoria: str
+    tipo: Literal["receita", "despesa", "aporte"]
+    categoria: str = Field(min_length=1)
     descricao: str = ""
-    valor: float
+    valor: Decimal = Field(gt=0, max_digits=15, decimal_places=2)
 
 @app.get("/saldo")
 def ler_saldo():
@@ -36,11 +39,11 @@ def criar_transacao(transacao: Transacao):
     hoje = date.today().isoformat()
     cur = conn.cursor()
     cur.execute(
-        "INSERT INTO transacoes (data, tipo, categoria, descricao, valor) VALUES (%s, %s, %s, %s, %s)",
-        (hoje, transacao.tipo, transacao.categoria, transacao.descricao, transacao.valor),
-    )
-    conn.commit()
-    id_ = cur.lastrowid
+    "INSERT INTO transacoes (data, tipo, categoria, descricao, valor) VALUES (%s, %s, %s, %s, %s) RETURNING id",
+    (hoje, transacao.tipo, transacao.categoria, transacao.descricao, transacao.valor),
+)
+id_ = cur.fetchone()[0]
+conn.commit()
     conn.close()
     return {"id": id_, "data": hoje, "tipo": transacao.tipo, "categoria": transacao.categoria, "descricao": transacao.descricao, "valor": transacao.valor}
 

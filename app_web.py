@@ -2,6 +2,13 @@
 from datetime import date
 from flask import Flask, render_template, request, redirect
 from app import conectar, saldo_investido, METAS, RENDIMENTO_REAL_MENSAL
+from decimal import Decimal
+
+def parse_valor(texto):
+    texto = texto.strip()
+    if "," in texto:
+        return Decimal(texto.replace(".", "").replace(",", "."))
+    return Decimal(texto)
 
 # ---------- Configuração ----------
 app = Flask(__name__)
@@ -32,7 +39,7 @@ def index():
 def registrar_web():
     tipo = request.form["tipo"]
     categoria = request.form["categoria"]
-    valor = float(request.form["valor"].replace(".", "").replace(",", "."))
+    valor = parse_valor(request.form["valor"])
     conn = conectar()
     cur = conn.cursor()
     cur.execute(
@@ -58,7 +65,7 @@ def excluir_web(id_):
 def editar_web(id_):
     conn = conectar()
     if request.method == "POST":
-        valor = float(request.form["valor"].replace(".", "").replace(",", "."))
+        valor = parse_valor(request.form["valor"])
         categoria = request.form["categoria"]
         cur = conn.cursor()
         cur.execute(
@@ -136,4 +143,4 @@ def simular_web():
 
 # ---------- Iniciar o servidor ----------
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", debug=True)
+    app.run(host="0.0.0.0", debug=False)

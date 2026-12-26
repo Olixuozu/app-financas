@@ -18,8 +18,15 @@ import psycopg2
 import os
 from datetime import date
 from dotenv import load_dotenv
+from decimal import Decimal
 
 load_dotenv()
+
+def parse_valor(texto):
+    texto = texto.strip()
+    if "," in texto:
+        return Decimal(texto.replace(".", "").replace(",", "."))
+    return Decimal(texto)
 
 
 METAS = [100_000,250_000, 500_000, 1_000_000, 5_500_000]
@@ -41,7 +48,7 @@ def conectar():
             tipo TEXT NOT NULL,
             categoria TEXT NOT NULL,
             descricao TEXT,
-            valor REAL NOT NULL
+            valor NUMERICS(15, 2) NOT NULL
         )
     """)
     conn.commit()
@@ -65,7 +72,7 @@ def registrar(conn):
     categoria = input("Categoria (ex: mercado, salario, aluguel, investimento) ").strip() or "geral"
     descricao = input("Descrição: ").strip()
     try:
-        valor = float(input("Valor R$: ").replace(".", "").replace(",", "."))   
+        valor = parse_valor(input("Valor: ")) 
     except ValueError:
         print("Valor inválido.")
         return 
@@ -81,19 +88,20 @@ def registrar(conn):
 def resumo (conn):
     print ("\n ---Resumo ---")
     for tipo in ("receita", "despesa", "aporte"):
-       cur = conn.cursor()
-       cur.execute(
-    "SELECT COALESCE(SUM(valor), 0) FROM transacoes WHERE tipo = %s",
-    (tipo,)
-)
-    print(f"{tipo.capitalize()}: R$ {cur.fetchone()[0]:.2f}")
-    print(f"\nPatrimonio investido (inicial R$ 48823,05 + aportes): R$ {saldo_investido(conn):.2f}")
+        cur = conn.cursor()
+        cur.execute(
+        "SELECT COALESCE(SUM(valor), 0) "
+        "FROM transacoes WHERE tipo = %s",
+        (tipo,)
+    )
+        print(f"{tipo.capitalize()}: R$ {cur.fetchone()[0]:.2f}")
+    print(f"\nPatrimonio investido : R$ {saldo_investido(conn):.2f}")
     print(f"\nPor categoria:")
     cur = conn.cursor()
     cur.execute(
     "SELECT tipo, categoria, SUM(valor) FROM transacoes GROUP BY tipo, categoria ORDER BY tipo, categoria"
 )
-    for categoria, tipo, total in cur.fetchall():
+    for tipo, categoria, total in cur.fetchall():
             print(f" {categoria} ({tipo}): {total:.2f}")
 
 def metas(conn):
@@ -162,14 +170,19 @@ def editar(conn):
     except ValueError:
         print("ID inválido.")
         return
+    tipo = input("Novo tipo (receita, despesa ou aporte): ").strip().lower()
+    if tipo not in ("receita", "despesa", "aporte"):
+        print("Tipo inválido. Use receita, despesa ou aporte")
+        return
+    
     try:
-        valor = float(input("Novo valor R$: ").replace(".", "").replace(",", "."))
+        valor = parse_valor(input("Novo valor: "))
     except ValueError:
         print("Valor inválido.")
         return
     categoria = input("Nova categoria: ").strip() or "geral"
     cur = conn.cursor()
-    cur.execute("UPDATE transacoes SET valor = %s, categoria = %s WHERE id = %s", (valor, categoria, id_))
+    cur.execute("UPDATE transacoes SET tipo = %s, valor = %s, categoria = %s WHERE id = %s", (tipo, valor, categoria, id_))
     conn.commit()
     if cur.rowcount == 0:
         print("Nenhuma transação com esse ID.")

@@ -15,8 +15,8 @@
 <input type="text" inputmode="decimal" id="aporte-numero" min="0" max="10000" step="100" value="3000">
 
 <label for="meta">Meta (R$):</label>
-<input type="range" id="meta" min="50000" max="1000000" step="1" value="100000">
-<input type="text" inputmode="decimal" id="meta-numero" min="50000" max="1000000" step="50000" value="100000">
+<input type="range" id="meta" min="50000" max="5500000" step="1" value="100000">
+<input type="text" inputmode="decimal" id="meta-numero" min="50000" max="5500000" step="50000" value="100000">
 <p id="resultado"></p>
 
 <canvas id="grafico"></canvas>
@@ -115,9 +115,9 @@ function mudarAporte() {
 }
 function mudarMeta() {
     document.getElementById("meta").value = paraNumero(document.getElementById("meta-numero").value);
+    document.getElementById("meta-numero").value = document.getElementById("meta").value;
     simular();
 }
-
 function mudarSliderAporte() { 
     document.getElementById("aporte-numero").value = document.getElementById("aporte").value;
     simular();
