@@ -30,7 +30,7 @@ def conectar():
         dbname="financas",
         user="postgres",
         password=os.environ.get("DB_PASSWORD"),
-        host="localhost",
+        host=os.environ.get("DB_HOST", "localhost"),
         port="5432"
     )
     cur = conn.cursor()
