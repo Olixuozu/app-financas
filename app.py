@@ -14,34 +14,45 @@ Funcionalidades da v1:
 """
 import matplotlib.pyplot as plt
 import numpy as np
-import sqlite3
+import psycopg2
 import os
 from datetime import date
+from dotenv import load_dotenv
 
+load_dotenv()
 
-# o banco fica na mesma pasta do app.py, então funciona de qualquer lugar
-DB = os.path.join(os.path.dirname(__file__), "financas.db")
 
 METAS = [100_000,250_000, 500_000, 1_000_000, 5_500_000]
 RENDIMENTO_REAL_MENSAL = 0.00539 # 6,66% real ao ano
 
 def conectar():
-    conn = sqlite3.connect(DB)
-    conn.execute("""CREATE TABLE IF NOT EXISTS transacoes (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    tipo TEXT NOT NULL,
-                    categoria TEXT NOT NULL,
-                    valor REAL NOT NULL,
-                    data TEXT NOT NULL,
-                    descricao TEXT
-                )""")
+    conn = psycopg2.connect(
+        dbname="financas",
+        user="postgres",
+        password=os.environ.get("DB_PASSWORD"),
+        host="localhost",
+        port="5432"
+    )
+    cur = conn.cursor()
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS transacoes (
+            id SERIAL PRIMARY KEY,
+            data DATE NOT NULL,
+            tipo TEXT NOT NULL,
+            categoria TEXT NOT NULL,
+            descricao TEXT,
+            valor REAL NOT NULL
+        )
+    """)
     conn.commit()
+    cur.close()
     return conn
 
 # patrimônio inicial da casa, antes dos aportes
+inicial = 0
 def saldo_investido(conn):
-    inicial = 0
-    cur = conn.execute("select coalesce(sum(valor), 0) FROM transacoes WHERE tipo = 'aporte'")
+    cur = conn.cursor()
+    cur.execute("select coalesce(sum(valor), 0) FROM transacoes WHERE tipo = 'aporte'")
     aportes = cur.fetchone()[0]
     return inicial + aportes
 
@@ -59,8 +70,9 @@ def registrar(conn):
         print("Valor inválido.")
         return 
     hoje = date.today().isoformat()
-    conn.execute(
-        "INSERT INTO transacoes (data, tipo, categoria, descricao, valor) VALUES (?, ?, ?, ?, ?)",
+    cur = conn.cursor()
+    cur.execute(
+        "INSERT INTO transacoes (data, tipo, categoria, descricao, valor) VALUES (%s, %s, %s, %s, %s)",
         (hoje, tipo, categoria, descricao, valor),
     )
     conn.commit()
@@ -69,13 +81,18 @@ def registrar(conn):
 def resumo (conn):
     print ("\n ---Resumo ---")
     for tipo in ("receita", "despesa", "aporte"):
-        cur = conn.execute("SELECT coalesce(sum(valor), 0) FROM transacoes WHERE tipo = ?", (tipo,))
-        print(f"{tipo.capitalize()}: R$ {cur.fetchone()[0]:.2f}")
+       cur = conn.cursor()
+       cur.execute(
+    "SELECT COALESCE(SUM(valor), 0) FROM transacoes WHERE tipo = %s",
+    (tipo,)
+)
+    print(f"{tipo.capitalize()}: R$ {cur.fetchone()[0]:.2f}")
     print(f"\nPatrimonio investido (inicial R$ 48823,05 + aportes): R$ {saldo_investido(conn):.2f}")
     print(f"\nPor categoria:")
-    cur = conn.execute(
-            "Select categoria, tipo, SUM(valor) FROM transacoes GROUP BY categoria"
-        )
+    cur = conn.cursor()
+    cur.execute(
+    "SELECT tipo, categoria, SUM(valor) FROM transacoes GROUP BY tipo, categoria ORDER BY tipo, categoria"
+)
     for categoria, tipo, total in cur.fetchall():
             print(f" {categoria} ({tipo}): {total:.2f}")
 
@@ -108,13 +125,15 @@ def simular(conn):
             print("Não chega em 50 anos com esse aporte. Aumnete o aporte.")
 
 def listar(conn):
-    cur = conn.execute("SELECT id, tipo, categoria, valor, data FROM transacoes ORDER BY id")
+    cur = conn.cursor()
+    cur.execute("SELECT id, data, tipo, categoria, descricao, valor FROM transacoes ORDER BY id")
+
     linhas = cur.fetchall()
     if not linhas:
         print("Nenhuma transação registrada.")
         return
     print("\n--- Transações ---")
-    for id_, tipo, categoria, valor, data in linhas:
+    for id_, data, tipo, categoria, descricao, valor in linhas:
         print(f"[{id_}] {data} | {tipo} | {categoria} | R$ {valor:,.2f}")
 
 def excluir(conn):
@@ -128,7 +147,8 @@ def excluir(conn):
     if confirma != "s":
         print("Cancelado.")
         return
-    cur = conn.execute("Delete FROM transacoes WHERE id = ?", (id_,))
+    cur = conn.cursor()
+    cur.execute("DELETE FROM transacoes WHERE id = %s", (id_,))
     conn.commit()
     if cur.rowcount == 0:
         print("Nenhuma transação com esse ID.")
@@ -148,7 +168,8 @@ def editar(conn):
         print("Valor inválido.")
         return
     categoria = input("Nova categoria: ").strip() or "geral"
-    cur = conn.execute("UPDATE transacoes SET valor = ?, categoria = ? WHERE id = ?", (valor, categoria, id_))
+    cur = conn.cursor()
+    cur.execute("UPDATE transacoes SET valor = %s, categoria = %s WHERE id = %s", (valor, categoria, id_))
     conn.commit()
     if cur.rowcount == 0:
         print("Nenhuma transação com esse ID.")
@@ -156,8 +177,9 @@ def editar(conn):
         print("Transação atualizada.")
 
 def resumo_mensal(conn):
-    cur = conn.execute("""
-        SELECT strftime('%Y-%m', data) AS mes,
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT to_char(data, 'YYYY-MM') AS mes,
                SUM(CASE WHEN tipo = 'receita' THEN valor ELSE 0 END) AS total_receita,
                SUM(CASE WHEN tipo = 'despesa' THEN valor ELSE 0 END) AS total_despesa,
                SUM(CASE WHEN tipo = 'aporte' THEN valor ELSE 0 END) AS total_aporte
@@ -175,10 +197,11 @@ def resumo_mensal(conn):
         print(f"{mes}: Receita R$ {receita:,.2f} | despesa R$ {despesa:,.2f} | saldo R$ {saldo_mes:,.2f} | aporte R$ {aporte:,.2f}")
 
 def grafico(conn):
-    cur = conn.execute("""
-        SELECT strftime('%Y-%m', data) AS mes,
-               SUM(CASE WHEN tipo = 'receita' THEN valor ELSE 0 END) AS receita,
-               SUM(CASE WHEN tipo = 'despesa' THEN valor ELSE 0 END) AS despesa
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT to_char(data, 'YYYY-MM') AS mes,
+            SUM(CASE WHEN tipo = 'receita' THEN valor ELSE 0 END) AS receita,
+            SUM(CASE WHEN tipo = 'despesa' THEN valor ELSE 0 END) AS despesa
         FROM transacoes
         GROUP BY mes
         ORDER BY mes

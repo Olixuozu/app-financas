@@ -14,13 +14,15 @@ def formatar_brl(valor):
 def index():
     conn = conectar()
     saldo = saldo_investido(conn)
-    cur = conn.execute("""
+    cur = conn.cursor()
+    cur.execute("""
         SELECT COALESCE(SUM(CASE WHEN tipo = 'receita' THEN valor ELSE 0 END), 0) AS receitas,
                COALESCE(SUM(CASE WHEN tipo = 'despesa' THEN valor ELSE 0 END), 0) AS despesas
         FROM transacoes
     """)
     receitas, despesas = cur.fetchone()
-    cur = conn.execute("SELECT id, tipo, categoria, valor, data FROM transacoes ORDER BY id")
+    cur = conn.cursor()
+    cur.execute("SELECT id, tipo, categoria, valor, data FROM transacoes ORDER BY id")
     transacoes = cur.fetchall()
     conn.close()
     return render_template("index.html", saldo=saldo, receitas=receitas, despesas=despesas, transacoes=transacoes)
@@ -32,8 +34,9 @@ def registrar_web():
     categoria = request.form["categoria"]
     valor = float(request.form["valor"].replace(".", "").replace(",", "."))
     conn = conectar()
-    conn.execute(
-        "INSERT INTO transacoes (tipo, categoria, valor, data) VALUES (?, ?, ?, ?)",
+    cur = conn.cursor()
+    cur.execute(
+        "INSERT INTO transacoes (tipo, categoria, valor, data) VALUES (%s, %s, %s, %s)",
         (tipo, categoria, valor, date.today().isoformat()),
     )
     conn.commit()
@@ -44,7 +47,8 @@ def registrar_web():
 @app.route("/excluir/<int:id_>", methods=["POST"])
 def excluir_web(id_):
     conn = conectar()
-    conn.execute("DELETE FROM transacoes WHERE id = ?", (id_,))
+    cur = conn.cursor()
+    cur.execute("DELETE FROM transacoes WHERE id = %s", (id_,))
     conn.commit()
     conn.close()
     return redirect("/")
@@ -56,14 +60,16 @@ def editar_web(id_):
     if request.method == "POST":
         valor = float(request.form["valor"].replace(".", "").replace(",", "."))
         categoria = request.form["categoria"]
-        conn.execute(
-        "UPDATE transacoes SET Valor = ?, categoria = ? WHERE id = ?",
+        cur = conn.cursor()
+        cur.execute(
+        "UPDATE transacoes SET Valor = %s, categoria = %s WHERE id = %s",
         (valor, categoria, id_),
         )
         conn.commit()
         conn.close()
         return redirect("/")
-    cur = conn.execute("SELECT tipo, categoria, Valor FROM transacoes WHERE id = ?", (id_,))
+    cur = conn.cursor()
+    cur.execute("SELECT tipo, categoria, Valor FROM transacoes WHERE id = %s", (id_,))
     transacao = cur.fetchone()
     conn.close()
     return render_template("editar.html", id_=id_, transacao=transacao)
@@ -85,8 +91,9 @@ def metas_web():
 @app.route("/resumo_mensal")
 def resumo_mensal_web():
     conn = conectar()
-    cur = conn.execute("""
-        SELECT strftime('%Y-%m', data) AS mes,
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT to_char(data, 'YYYY-MM') AS mes,
                 SUM(CASE WHEN tipo = 'receita' THEN valor ELSE 0 END) AS receitas,
                 SUM(CASE WHEN tipo = 'despesa' THEN valor ELSE 0 END) AS despesas,
                 SUM(CASE WHEN tipo = 'aporte' THEN valor ELSE 0 END) AS aportes
@@ -95,7 +102,8 @@ def resumo_mensal_web():
         ORDER BY mes
     """)
     linhas = cur.fetchall()
-    cur = conn.execute("""
+    cur = conn.cursor()
+    cur.execute("""
             SELECT tipo, categoria, SUM(valor) AS total
             FROM transacoes
             GROUP BY tipo, categoria

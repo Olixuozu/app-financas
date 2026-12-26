@@ -1,55 +1,91 @@
-# App de Finanças Pessoais
+# App de Finanças
 
-App para acompanhar o patrimônio, registrar transações e simular quanto tempo falta para bater uma meta de investimento.
+Registre receitas, despesas e aportes, acompanhe suas metas e simule quanto tempo falta para cada uma — com rendimento real de 6,66% ao ano.
 
 ## Funcionalidades
 
 - Registrar transações (receita, despesa e aporte)
-- Ver o resumo: patrimônio investido, entradas, saídas e gastos por categoria
-- Metas de investimento (R$ 100 mil, R$ 250 mil, R$ 500 mil, R$ 1 milhão e R$ 5,5 milhões) com barra de progresso
+- Saldo investido e totais por categoria
 - Resumo mensal: receitas, despesas, aportes, saldo do mês e o que sobrou em caixa
-- Simulador: calcula em quantos meses você chega na meta, com slider e gráfico
-- Editar e excluir transações
-- Versão no terminal e versão web
+- Metas de patrimônio: R$100 mil, R$250 mil, R$500 mil, R$1 milhão e R$5,5 milhões
+- Simulador com gráfico: quanto tempo falta para a meta, com aporte mensal
+- Interface web (Flask) e API REST (FastAPI)
 
 ## Tecnologias
 
 - Python
-- SQLite (banco de dados)
-- Flask (versão web)
-- HTML, CSS e JavaScript (versão web)
-- Chart.js (gráfico do simulador)
-- Matplotlib (gráfico no terminal)
-- Pytest (testes)
+- PostgreSQL — banco de dados
+- Flask — interface web
+- FastAPI — API REST
+- Matplotlib — gráfico do simulador
+- Pytest — testes automatizados
+- python-dotenv — variáveis de ambiente (`.env`)
 
 ## Como rodar
 
-### 1. Instalar as dependências
+### 1. Instale as dependências
 
-    pip install flask matplotlib pytest
+```bash
+pip install flask matplotlib pytest fastapi uvicorn psycopg2-binary python-dotenv
+```
 
-### 2. Versão no terminal
+### 2. Crie o banco de dados
 
-    python app.py
+No PostgreSQL, crie o banco `financas`.
 
-### 3. Versão web
+### 3. Configure a senha
 
-    python app_web.py
+Crie um arquivo `.env` na pasta do projeto:
 
-Depois abre no navegador: http://127.0.0.1:5000
+```
+DB_PASSWORD=sua_senha_aqui
+```
+
+### 4. Rode o app
+
+Terminal:
+
+```bash
+python app.py
+```
+
+Web (abre em http://127.0.0.1:5000):
+
+```bash
+python app_web.py
+```
+
+API (documentação em http://127.0.0.1:8000/docs):
+
+```bash
+python -m uvicorn api:app --reload
+```
+
+## Endpoints da API
+
+- `GET /saldo` — saldo investido
+- `GET /transacoes` — lista todas as transações
+- `POST /transacoes` — cria uma transação
+- `PUT /transacoes/{id}` — edita uma transação
+- `DELETE /transacoes/{id}` — exclui uma transação
+- `GET /metas` — progresso das metas
+- `GET /resumo-mensal` — resumo por mês
 
 ## Testes
 
-    pytest
+```bash
+pytest
+```
 
 ## Estrutura do projeto
 
-    app.py             # versão no terminal
-    app_web.py         # versão web (Flask)
-    templates/         # páginas HTML da versão web
-    static/            # CSS da versão web
-    test_app.py        # testes
+- `app.py` — versão de terminal
+- `app_web.py` — versão web (Flask)
+- `api.py` — API REST (FastAPI)
+- `test_app.py` — testes
+- `templates/` — páginas HTML
+- `static/` — CSS
 
 ## Observação
 
-Os dados ficam no arquivo `financas.db`, que não vai para o GitHub. Quem baixar o projeto começa com o banco vazio.
+Os dados ficam no banco PostgreSQL `financas`, que não vai para o GitHub. A senha fica no arquivo `.env`, que também não vai para o GitHub. Quem baixar o projeto cria o próprio banco e o próprio `.env`.
