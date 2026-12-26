@@ -106,9 +106,12 @@ if (modo === "anos") {
 }
 
 function paraNumero(texto) {
-    return Number(texto.replaceAll(".", "").replace(",", "."));
+    texto = texto.trim();
+    if (texto.includes(",")) {
+        return Number(texto.replaceAll(".", "").replace(",", "."));
+    }
+    return Number(texto);
 }
-
 function mudarAporte() {
     document.getElementById("aporte").value = paraNumero(document.getElementById("aporte-numero").value);
     simular();

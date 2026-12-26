@@ -114,19 +114,26 @@ def resumo (conn):
     for tipo, categoria, total in cur.fetchall():
             print(f" {categoria} ({tipo}): {total:.2f}")
 
-def metas(conn):
-    saldo = saldo_investido(conn)
-    print (f"\n--- Metas (saldo atual: R$ {saldo:.2f}) ---")
-    for meta in METAS:
-        pct = min(100, saldo / meta * 100)
-        falta = max(0, meta - saldo)
-        print (f"R$ {meta:,.0f} - {pct:.1f}% - faltam R$ {falta:,.2f}")
+def parse_valor(texto, permitir_zero=False):
+    texto = texto.strip()
+    if "," in texto:
+        texto = texto.replace(".", "").replace(",", ".")
+    try:
+        valor = Decimal(texto)
+    except InvalidOperation:
+        raise ValueError("Valor inválido.")
+    if not valor.is_finite() or valor < 0 or (valor == 0 and not permitir_zero):
+        raise ValueError("O valor deve ser positivo.")
+    if valor != valor.quantize(Decimal("0.01")):
+
+        raise ValueError("Utilize até duas casas decimais.")
+    return valor
 
 def simular(conn):
     saldo = saldo_investido(conn)
     print(f"\n--- Simulação (saldo atual: R$ {saldo:.2f}) ---")
     try:
-        aporte = Decimal(input("Aporte mensal R$ (ex:3900): ").replace(".", "").replace(",", "."))
+        aporte = parse_valor(input("Aporte mensal R$ (ex:3900): "), permitir_zero=True)
         meta = parse_valor(input("Meta R$ (ex: 100000): "))
     except ValueError:
         print("Valor inválido.")

@@ -1,10 +1,9 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from app import conectar, saldo_investido, METAS
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from datetime import date
 from typing import Literal
 from decimal import Decimal
-from pydantic import Field
 
 app = FastAPI()
 
@@ -56,7 +55,7 @@ def excluir_transacao(id_: int):
     apagadas = cur.rowcount
     conn.close()
     if apagadas == 0:
-        return {"erro": "Transação não encontrada"}
+         raise HTTPException(status_code=404, detail="Transação não encontrada")
     return {"mensagem": "Transação excluída"}
 
 @app.put("/transacoes/{id_}")
@@ -71,7 +70,7 @@ def editar_transacao(id_: int, transacao: Transacao):
     alterada = cur.rowcount 
     conn.close()
     if alterada == 0:
-        return {"erro": "Transação não encontrada"}
+        raise HTTPException(status_code=404, detail="Transação não encontrada")
     return {"id": id_, "tipo": transacao.tipo, "categoria": transacao.categoria, "descricao": transacao.descricao, "valor": transacao.valor}
 
 @app.get("/metas")

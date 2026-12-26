@@ -1,24 +1,8 @@
 # ---------- Importações ----------
 from datetime import date
 from flask import Flask, render_template, request, redirect
-from app import conectar, saldo_investido, METAS, RENDIMENTO_REAL_MENSAL
-from decimal import Decimal, InvalidOperation
-
-def parse_valor(texto):
-    texto = texto.strip()
-    if "," in texto:
-        texto = texto.replace(".", "").replace(",", ".")
-    try:
-        valor = Decimal(texto)
-    except InvalidOperation:
-        raise ValueError("Valor inválido.")
-    if not valor.is_finite() or valor <= 0:
-
-        raise ValueError("O valor deve ser positivo.")
-    if valor != valor.quantize(Decimal("0.01")):
-
-        raise ValueError("Utilize até duas casas decimais.")
-    return valor
+from app import conectar, saldo_investido, METAS, RENDIMENTO_REAL_MENSAL, parse_valor
+from decimal import Decimal
 
 # ---------- Configuração ----------
 app = Flask(__name__)
@@ -49,7 +33,14 @@ def index():
 def registrar_web():
     tipo = request.form["tipo"]
     categoria = request.form["categoria"]
-    valor = parse_valor(request.form["valor"])
+    if tipo not in ("receita", "despesa", "aporte"):
+        return "Tipo inválido.", 400
+    if not categoria.strip():
+         return "Categoria não pode ser vazia.", 400
+    try:
+        valor = parse_valor(request.form["valor"])
+    except ValueError as erro:
+        return str(erro), 400
     conn = conectar()
     cur = conn.cursor()
     cur.execute(
@@ -75,12 +66,20 @@ def excluir_web(id_):
 def editar_web(id_):
     conn = conectar()
     if request.method == "POST":
-        valor = parse_valor(request.form["valor"])
+        try:
+            valor = parse_valor(request.form["valor"])
+        except ValueError as erro:
+            return str(erro), 400
         categoria = request.form["categoria"]
+        tipo = request.form["tipo"]
+        if tipo not in ("receita", "despesa", "aporte"):
+            return "Tipo inválido.", 400
+        if not categoria.strip():
+             return "Categoria não pode ser vazia.", 400
         cur = conn.cursor()
         cur.execute(
-        "UPDATE transacoes SET Valor = %s, categoria = %s WHERE id = %s",
-        (valor, categoria, id_),
+            "UPDATE transacoes SET tipo = %s, Valor = %s, categoria = %s WHERE id = %s",
+            (tipo, valor, categoria, id_),
         )
         conn.commit()
         conn.close()
@@ -140,6 +139,11 @@ def simular_web():
     calculado = False
     if request.method == "POST":
         calculado = True
+        try:
+            aporte = parse_valor(request.form["aporte"], permitir_zero=True)
+            meta = parse_valor(request.form["meta"])
+        except ValueError as erro:
+            return str(erro), 400
         aporte = Decimal(request.form["aporte"])
         meta = Decimal(request.form["meta"])
         saldo_sim = saldo
