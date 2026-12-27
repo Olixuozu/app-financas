@@ -11,21 +11,33 @@
 <p>Patrimônio investido: R$ <span id="patrimonio">{{ saldo }}</span></p>
 
 <label for="aporte">Aporte mensal (R$):</label>
-<input type="range" id="aporte" min="0" max="10000" step="1" value="3000">
+<input type="range" id="aporte"
+       min="0" max="10000"
+       step="0.01" value="3000">
 <input type="text" inputmode="decimal" id="aporte-numero" min="0" max="10000" step="100" value="3000">
 
 <label for="meta">Meta (R$):</label>
-<input type="range" id="meta" min="50000" max="5500000" step="1" value="100000">
+<input type="range" id="meta"
+       min="50000" max="5500000"
+       step="0.01" value="100000">
 <input type="text" inputmode="decimal" id="meta-numero" min="50000" max="5500000" step="50000" value="100000">
 <p id="resultado"></p>
 
-<canvas id="grafico"></canvas>
+<canvas
+    id="grafico"
+    data-saldo='{{ saldo | float | tojson }}'
+    data-rendimento='{{ rendimento | tojson }}'>
+</canvas>
+
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
-    const saldo = {{ saldo }};
-const rendimento = 0.00539;
-let grafico;
+    const dados = document.getElementById("grafico").dataset;
+
+    const saldo = Number(dados.saldo);
+    const rendimento = Number(dados.rendimento);
+
+    let grafico;
 
 function formatar(valor) {
     return valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -58,7 +70,7 @@ if (modo === "anos") {
     dadosGrafico = [];
     for (let i = 0; i < mesesLista.length; i++) {
         if (mesesLista[i] % 12 === 0) {
-            labelsGrafico.push(mesesLista[i] / 12).toFixed(1);
+            labelsGrafico.push((mesesLista[i] / 12).toFixed(1));
             dadosGrafico.push(saldosLista[i]);
     } else if ( i === mesesLista.length - 1) {
         labelsGrafico.push((mesesLista[i] / 12).toFixed(1));
@@ -132,6 +144,7 @@ function mudarSliderMeta() {
 document.getElementById("aporte").addEventListener("input", mudarSliderAporte);
 document.getElementById("meta").addEventListener("input", mudarSliderMeta);
 document.getElementById("aporte-numero").addEventListener("input", mudarAporte);
-document.getElementById("meta-numero").addEventListener("input", mudarMeta);
+document.getElementById("meta-numero")
+    .addEventListener("change", mudarMeta);
 simular();
 </script>

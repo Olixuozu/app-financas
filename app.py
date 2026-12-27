@@ -22,17 +22,18 @@ from decimal import Decimal, InvalidOperation
 
 load_dotenv()
 
-def parse_valor(texto):
+def parse_valor(texto, permitir_zero=False):
     texto = texto.strip()
-    if "," in texto:
 
+    if "," in texto:
         texto = texto.replace(".", "").replace(",", ".")
     try:
-
         valor = Decimal(texto)
     except InvalidOperation:
         raise ValueError("Valor inválido.")
-    if not valor.is_finite() or valor <= 0:
+    if not valor.is_finite() or valor < 0 or (
+        valor == 0 and not permitir_zero
+    ):
         raise ValueError("O valor deve ser positivo.")
     if valor != valor.quantize(Decimal("0.01")):
         raise ValueError("Utilize até duas casas decimais.")
@@ -114,20 +115,16 @@ def resumo (conn):
     for tipo, categoria, total in cur.fetchall():
             print(f" {categoria} ({tipo}): {total:.2f}")
 
-def parse_valor(texto, permitir_zero=False):
-    texto = texto.strip()
-    if "," in texto:
-        texto = texto.replace(".", "").replace(",", ".")
-    try:
-        valor = Decimal(texto)
-    except InvalidOperation:
-        raise ValueError("Valor inválido.")
-    if not valor.is_finite() or valor < 0 or (valor == 0 and not permitir_zero):
-        raise ValueError("O valor deve ser positivo.")
-    if valor != valor.quantize(Decimal("0.01")):
-
-        raise ValueError("Utilize até duas casas decimais.")
-    return valor
+def metas(conn):
+    saldo = saldo_investido(conn)
+    print(f"\n--- Metas (saldo atual: R$ {saldo:.2f}) ---")
+    for meta in METAS:
+        pct = min(100, saldo / meta * 100)
+        falta = max(0, meta - saldo)
+        print(
+            f"R$ {meta:,.0f} - {pct:.1f}% "
+            f"- faltam R$ {falta:,.2f}"
+        )
 
 def simular(conn):
     saldo = saldo_investido(conn)
