@@ -1,6 +1,6 @@
 # ---------- Importações ----------
 from datetime import date
-from flask import Flask, render_template, request, redirect
+from flask import Flask, render_template, request, redirect, abort
 from app import conectar, saldo_investido, METAS, RENDIMENTO_REAL_MENSAL, parse_valor
 from decimal import Decimal
 
@@ -56,15 +56,21 @@ def registrar_web():
 def excluir_web(id_):
     conn = conectar()
     cur = conn.cursor()
-    cur.execute("DELETE FROM transacoes WHERE id = %s", (id_,))
+    cur.execute(
+        "DELETE FROM transacoes WHERE id = %s",
+        (id_,)
+    )
+    apagadas = cur.rowcount
     conn.commit()
     conn.close()
+    if apagadas == 0:
+        abort(404)
     return redirect("/")
 
 # ---------- Editar transação ----------
 @app.route("/editar/<int:id_>", methods=["GET", "POST"])
 def editar_web(id_):
-    conn = conectar()
+
     if request.method == "POST":
         try:
             valor = parse_valor(request.form["valor"])
@@ -76,18 +82,30 @@ def editar_web(id_):
             return "Tipo inválido.", 400
         if not categoria.strip():
              return "Categoria não pode ser vazia.", 400
+        conn = conectar()
         cur = conn.cursor()
         cur.execute(
             "UPDATE transacoes SET tipo = %s, Valor = %s, categoria = %s WHERE id = %s",
             (tipo, valor, categoria, id_),
         )
+
+        alteradas = cur.rowcount
         conn.commit()
         conn.close()
+
+        if alteradas == 0:
+            abort(404)
+
         return redirect("/")
+    conn = conectar()
     cur = conn.cursor()
     cur.execute("SELECT tipo, categoria, Valor FROM transacoes WHERE id = %s", (id_,))
     transacao = cur.fetchone()
     conn.close()
+
+    if transacao is None:
+        abort(404)
+
     return render_template("editar.html", id_=id_, transacao=transacao)
 
 # ---------- Metas ----------
@@ -144,16 +162,24 @@ def simular_web():
             meta = parse_valor(request.form["meta"])
         except ValueError as erro:
             return str(erro), 400
-        aporte = Decimal(request.form["aporte"])
-        meta = Decimal(request.form["meta"])
         saldo_sim = saldo
         meses = 0
         while saldo_sim < meta and meses < 600:
             saldo_sim = saldo_sim * (1 + RENDIMENTO_REAL_MENSAL) + aporte
             meses +=1
         if saldo_sim >= meta:
-            resultado = (meses, round(meses / 12, 1), round(meses * aporte, 2))
-    return render_template("simular.html", saldo=saldo, resultado=resultado, calculado=calculado)
+            resultado = (
+                meses,
+                round(meses / 12, 1),
+                round(meses * aporte, 2)
+            )
+    return render_template(
+        "simular.html",
+        saldo=saldo,
+        resultado=resultado,
+        calculado=calculado,
+        rendimento=float(RENDIMENTO_REAL_MENSAL)
+    )
 
 # ---------- Iniciar o servidor ----------
 if __name__ == "__main__":
